@@ -2,6 +2,7 @@ const express = require('express');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
+const { moderateMessage } = require('./moderation');
 
 const app = express();
 app.use(cors());
@@ -42,10 +43,16 @@ io.on('connection', (socket) => {
   socket.on('sendMessage', ({ sessionId, message }) => {
     const session = sessions.get(sessionId);
     if (!session) return;
-    
+
+    const moderation = moderateMessage(message);
+    if (!moderation.ok) {
+      socket.emit('messageRejected', { reason: moderation.reason });
+      return;
+    }
+
     const messageData = {
       id: Date.now() + Math.random(),
-      text: message,
+      text: moderation.text,
       timestamp: Date.now(),
       x: Math.random() * 80 + 10, // 10-90%
       y: Math.random() * 80 + 10,
