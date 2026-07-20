@@ -18,6 +18,23 @@ const io = new Server(httpServer, {
 // Store sessions: { sessionId: { messages: [], users: Set() } }
 const sessions = new Map();
 
+// Per-connection anti-spam: at most RATE_MAX messages per RATE_WINDOW ms.
+const RATE_MAX = 5;
+const RATE_WINDOW = 10000;
+const rateBuckets = new Map(); // socket.id -> number[] (recent send timestamps)
+
+function allowSend(socketId) {
+  const now = Date.now();
+  const recent = (rateBuckets.get(socketId) || []).filter((t) => now - t < RATE_WINDOW);
+  if (recent.length >= RATE_MAX) {
+    rateBuckets.set(socketId, recent);
+    return false;
+  }
+  recent.push(now);
+  rateBuckets.set(socketId, recent);
+  return true;
+}
+
 io.on('connection', (socket) => {
   console.log('User connected:', socket.id);
 
@@ -43,6 +60,11 @@ io.on('connection', (socket) => {
   socket.on('sendMessage', ({ sessionId, message }) => {
     const session = sessions.get(sessionId);
     if (!session) return;
+
+    if (!allowSend(socket.id)) {
+      socket.emit('messageRejected', { reason: "You're sending messages too fast. Slow down a moment." });
+      return;
+    }
 
     const moderation = moderateMessage(message);
     if (!moderation.ok) {
@@ -86,6 +108,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
+    rateBuckets.delete(socket.id);
     // Remove user from all sessions
     sessions.forEach((session, sessionId) => {
       if (session.users.has(socket.id)) {
