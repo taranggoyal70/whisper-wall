@@ -9,12 +9,19 @@ export default function JoinPage({ params }: { params: Promise<{ id: string }> }
   const [message, setMessage] = useState("");
   const [socket, setSocket] = useState<Socket | null>(null);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const newSocket = io("http://localhost:3003");
     setSocket(newSocket);
 
     newSocket.emit("joinSession", { sessionId: id, role: "audience" });
+
+    newSocket.on("messageRejected", ({ reason }: { reason: string }) => {
+      setSent(false);
+      setError(reason);
+      setTimeout(() => setError(null), 3500);
+    });
 
     return () => {
       newSocket.disconnect();
@@ -23,6 +30,7 @@ export default function JoinPage({ params }: { params: Promise<{ id: string }> }
 
   const sendMessage = () => {
     if (message.trim() && socket) {
+      setError(null);
       socket.emit("sendMessage", { sessionId: id, message: message.trim() });
       setMessage("");
       setSent(true);
@@ -64,6 +72,17 @@ export default function JoinPage({ params }: { params: Promise<{ id: string }> }
               Expires in 60s
             </span>
           </div>
+
+          {error && (
+            <motion.p
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              role="alert"
+              className="mb-4 rounded-lg border border-red-400/40 bg-red-500/15 px-4 py-2 text-sm text-red-200"
+            >
+              {error}
+            </motion.p>
+          )}
 
           <button
             onClick={sendMessage}
