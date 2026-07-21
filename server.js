@@ -4,15 +4,32 @@ const { Server } = require('socket.io');
 const cors = require('cors');
 const { moderateMessage } = require('./moderation');
 
+// Restrict cross-origin access to an explicit allowlist instead of "*".
+// Set ALLOWED_ORIGINS (comma-separated) in production; localhost is the default.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const app = express();
-app.use(cors());
+app.use(cors({ origin: ALLOWED_ORIGINS, methods: ["GET", "POST"] }));
+
+// Baseline HTTP security headers (no extra dependency).
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  next();
+});
 
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: {
-    origin: "*",
+    origin: ALLOWED_ORIGINS,
     methods: ["GET", "POST"]
-  }
+  },
+  maxHttpBufferSize: 1e5 // 100 KB cap per event — anti-abuse
 });
 
 // Store sessions: { sessionId: { messages: [], users: Set() } }
