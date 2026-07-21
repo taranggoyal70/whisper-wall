@@ -25,6 +25,14 @@ before it is broadcast — the client is never trusted:
 - Rejections are sent back to the author as a `messageRejected` event and shown
   inline on the join screen.
 
+### Transport hardening
+
+- **CORS allowlist** — set `ALLOWED_ORIGINS` (comma-separated) in production;
+  the server no longer accepts requests from any origin.
+- **HTTP security headers** — `nosniff`, `DENY` framing, `no-referrer`, and a
+  restrictive `Permissions-Policy`.
+- **Payload cap** — Socket.IO events are limited to 100 KB.
+
 ## Run
 
 ```bash
