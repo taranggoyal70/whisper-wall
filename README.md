@@ -46,3 +46,17 @@ Open the wall, then join from another device with the same session id.
 ## Stack
 
 Next.js · React · Socket.IO · Framer Motion · Tailwind
+
+## Troubleshooting
+
+### Most common setup issue: WebSocket connection errors
+
+If you see errors in the browser console or terminal like `WebSocket connection failed` or messages are not appearing on the wall:
+- **Check that BOTH the Next.js app and the WebSocket server are running**:
+  - `npm run dev` (for the app, typically on http://localhost:3000)
+  - `node server.js` (for Socket.IO, on port 3003 by default)
+- **If using production CORS**, ensure `ALLOWED_ORIGINS` includes the app's URL. Otherwise, you'll get CORS errors or connections rejected by the server.
+- **Firewall/port issues**: Make sure nothing else is blocking port 3003, and both the app and server can communicate on your network.
+- **Changing default ports**: If you change any ports, update both client and server connection configurations accordingly.
+
+If you still have issues, try restarting both processes and refreshing the browser. For further help, check the logs from `node server.js` for more detailed error output.
