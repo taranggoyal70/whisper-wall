@@ -46,3 +46,9 @@ Open the wall, then join from another device with the same session id.
 ## Stack
 
 Next.js · React · Socket.IO · Framer Motion · Tailwind
+
+## FAQ
+
+**Q: Is the wall truly anonymous?**
+
+A: Yes! Whisper Wall does not require logins or user accounts. No user-identifying information is saved or displayed, and messages are not linked to senders. However, basic anti-spam and moderation protections are enforced to keep the wall safe.
